@@ -20,7 +20,7 @@ def test_first_turn_gives_one_short_instruction(graph):
 def test_full_cardiac_arrest_path(graph, retriever):
     # sécurité, inconsciente, appel, voies aériennes, ne respire pas, DAE, compressions, insufflations,
     # puis un cycle supplémentaire avant l'arrivée des secours
-    state = play(graph, ["ok", "non", "ok", "ok", "non", "ok", "ok", "ok", "non", "ok", "ok", "oui"])
+    state = play(graph, ["ok", "non", "ok", "ok", "non", "ok", "ok", "ok", "non", "non", "ok", "ok", "oui"])
     assert state["status"] == "termine" and state["outcome"] == "relais_secours"
     assert state["current_step"] == 12
     tags = [h["tag"] for h in state["history"]]

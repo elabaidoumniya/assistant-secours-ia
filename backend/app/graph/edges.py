@@ -21,23 +21,24 @@ TERMINAL_STATUSES = {"termine", "escalade"}
 class FlowStep:
     kind: Literal["action", "question", "end"]
     tag: Optional[str] = None
-    next: Optional[int] = None      # action : étape suivante
-    yes: Optional[int] = None       # question : si « oui »
-    no: Optional[int] = None        # question : si « non »
-    outcome: Optional[str] = None   # end : issue du scénario
+    next: Optional[int] = None
+    yes: Optional[int] = None
+    no: Optional[int] = None
+    outcome: Optional[str] = None
+    skippable: bool = False         # action : « non » = impossible, on passe à la suite
 
 
-# Scénario pilote : arrêt cardiaque de l'adulte (les numéros = step_order dans Qdrant).
 CARDIAC_ARREST_FLOW: dict[int, FlowStep] = {
     1: FlowStep("action", "securite", next=2),
     2: FlowStep("question", "conscience", yes=10, no=3),
     3: FlowStep("action", "appel", next=4),
-    4: FlowStep("action", "voies_aeriennes", next=5),
+    4: FlowStep("action", "position", next=5),
     5: FlowStep("question", "respiration", yes=11, no=6),
-    6: FlowStep("action", "dae", next=7),
+    6: FlowStep("action", "dae", next=7, skippable=True),
     7: FlowStep("action", "rcp_compressions", next=8),
-    8: FlowStep("action", "rcp_insufflations", next=9),
-    9: FlowStep("question", "relais", yes=12, no=7),   # « non » : on reprend un cycle 30:2
+    8: FlowStep("action", "rcp_insufflations", next=9, skippable=True),
+    9: FlowStep("question", "secours_arrives", yes=12, no=13),
+    13: FlowStep("question", "respiration_reprise", yes=11, no=7),  # « non » : nouveau cycle
     10: FlowStep("end", outcome="victime_consciente"),
     11: FlowStep("end", outcome="respire_normalement"),
     12: FlowStep("end", outcome="relais_secours"),
@@ -66,7 +67,7 @@ class Transition:
 
 def resolve_next(step: FlowStep, answer: Optional[str]) -> Transition:
     """Réponse non reconnue ou inadaptée à l'étape => on répète la même consigne."""
-    if step.kind == "action" and answer in ACTION_ANSWERS:
+    if step.kind == "action" and (answer in ACTION_ANSWERS or (step.skippable and answer == "non")):
         return Transition(step.next, False)
     if step.kind == "question" and answer == "oui":
         return Transition(step.yes, False)

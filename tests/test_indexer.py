@@ -14,7 +14,7 @@ def retriever():
 
 def test_index_returns_number_of_steps():
     n = index_chunks(QdrantClient(":memory:"), chunk_directory("data/protocoles"), HashEmbedder())
-    assert n == 12
+    assert n == 13
 
 
 def test_exact_lookup_returns_database_text(retriever):
@@ -38,4 +38,4 @@ def test_reindexing_does_not_duplicate():
     client, embedder = QdrantClient(":memory:"), HashEmbedder()
     for _ in range(2):
         index_chunks(client, chunk_directory("data/protocoles"), embedder)
-    assert client.count("protocoles").count == 12
+    assert client.count("protocoles").count == 13

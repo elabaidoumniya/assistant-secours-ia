@@ -6,7 +6,7 @@ from knowledge_base.ingestion.chunker import (MAX_STEP_CHARS, ChunkError, chunk_
 
 def test_pilot_protocol_is_atomic_and_complete():
     chunks = chunk_directory("data/protocoles")
-    assert [c.step_order for c in chunks] == list(range(1, 13))
+    assert [c.step_order for c in chunks] == list(range(1, 14))
     assert all(c.urgence_type == "arret_cardiaque" and c.age_group == "adulte" for c in chunks)
     assert all(len(c.text) <= MAX_STEP_CHARS for c in chunks)
 

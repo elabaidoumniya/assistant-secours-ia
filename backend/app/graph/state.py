@@ -26,6 +26,7 @@ class GraphState(TypedDict, total=False):
     status: str                     # en_cours | termine | escalade
     outcome: Optional[str]
     escalation_reason: Optional[str]
+    notice: Optional[str]           # message système constant (ex. « je n'ai pas compris »)
     history: list[HistoryEntry]
 
 
@@ -33,4 +34,4 @@ def new_session_state(session_id: str, urgence_type: str = "arret_cardiaque",
                       age_group: str = "adulte") -> GraphState:
     return GraphState(session_id=session_id, urgence_type=urgence_type, age_group=age_group,
                       current_step=None, retries=0, status="en_cours", outcome=None,
-                      escalation_reason=None, user_answer=None, history=[])
+                      escalation_reason=None, notice=None, user_answer=None, history=[])
