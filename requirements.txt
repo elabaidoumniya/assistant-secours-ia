@@ -1,0 +1,5 @@
+langgraph>=1.0
+qdrant-client>=1.9
+pydantic>=2.5
+pypdf>=4.0
+pytest>=8.0
