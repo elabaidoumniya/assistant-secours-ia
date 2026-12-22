@@ -21,8 +21,11 @@ services:
       interval: 10s
       timeout: 3s
       retries: 5
+    environment:
+      QDRANT_URL: http://qdrant:6333
+    depends_on: [qdrant]
     restart: unless-stopped
-
+    
   qdrant:
     image: qdrant/qdrant:v1.12.4
     volumes: ["qdrant_data:/qdrant/storage"]
