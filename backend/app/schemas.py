@@ -63,6 +63,7 @@ class StepResponse(BaseModel):
     intent: str                                     # type d'urgence en cours
     step_text: str                                  # consigne à afficher et à lire
     step_kind: StepKind
+    skippable: bool = False                         # action où « non » = impossible, on passe
     notice: Optional[str] = None                    # ex. « Je n'ai pas compris… »
     status: Status
     outcome: Optional[str] = None

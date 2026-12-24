@@ -1,4 +1,5 @@
-from functools import lru_cache
+import threading
+from typing import Optional
 
 from fastapi import Depends, FastAPI, HTTPException, Query
 
@@ -8,11 +9,19 @@ from .sessions import SessionNotFound, SessionStore
 app = FastAPI(title="Assistant de secours IA")
 
 
-@lru_cache
+_store: Optional[SessionStore] = None
+_store_lock = threading.Lock()
+
+
 def get_store() -> SessionStore:
+    # Un seul gestionnaire pour tout le processus, même si deux requêtes arrivent ensemble.
     # Créé à la première requête (pas au démarrage) pour que /api/health réponde
     # même si Qdrant n'est pas encore prêt.
-    return SessionStore()
+    global _store
+    with _store_lock:
+        if _store is None:
+            _store = SessionStore()
+        return _store
 
 
 @app.get("/api/health")

@@ -89,3 +89,11 @@ def test_session_terminee_ne_change_plus(client):
         data = send(client, sid, answer).json()
     assert data["status"] == "termine"
     assert send(client, sid, "ok").json()["status"] == "termine"
+
+
+def test_etape_dae_est_ignorable(client):
+    data = start(client)
+    assert data["skippable"] is False
+    for answer in ["ok", "non", "ok", "ok", "non"]:
+        data = send(client, data["session_id"], answer).json()
+    assert data["skippable"] is True

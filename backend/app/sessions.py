@@ -18,6 +18,7 @@ from knowledge_base.ingestion.indexer import HashEmbedder, QdrantStepRetriever, 
 
 from .graph import GraphState, build_graph, new_session_state, run_turn
 from .graph.bilan import build_bilan
+from .graph.edges import CARDIAC_ARREST_FLOW
 from .schemas import GPSData, ParamedicReport, SessionStartRequest, StepResponse
 
 PROTOCOLES_DIR = Path(__file__).resolve().parents[2] / "data" / "protocoles"
@@ -73,11 +74,14 @@ class SessionStore:
             raise SessionNotFound(session_id) from None
 
     def _response(self, state: GraphState) -> StepResponse:
+        current = state.get("current_step")
+        flow_step = CARDIAC_ARREST_FLOW.get(current) if current is not None else None
         return StepResponse(
             session_id=state["session_id"],
             intent=state["urgence_type"],
             step_text=state.get("step_text", ""),
             step_kind=state.get("step_kind", "end"),
+            skippable=bool(flow_step and flow_step.skippable),
             notice=state.get("notice"),
             status=state.get("status", "en_cours"),
             outcome=state.get("outcome"),
