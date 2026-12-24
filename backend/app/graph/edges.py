@@ -43,9 +43,26 @@ CARDIAC_ARREST_FLOW: dict[int, FlowStep] = {
     11: FlowStep("end", outcome="respire_normalement"),
     12: FlowStep("end", outcome="relais_secours"),
 }
+
+CHOKING_FLOW: dict[int, FlowStep] = {
+    1: FlowStep("question", "conscience", yes=2, no=12),
+    2: FlowStep("question", "toux_efficace", yes=3, no=4),
+    3: FlowStep("question", "toux_encouragee", yes=11, no=2),
+    4: FlowStep("action", "claques_dos", next=5),
+    5: FlowStep("question", "desobstruction_dos", yes=11, no=6),
+    6: FlowStep("action", "poussees_abdominales", next=7),
+    7: FlowStep("question", "desobstruction_abdominale", yes=11, no=9),
+    8: FlowStep("action", "appel", next=10),
+    9: FlowStep("question", "appel_deja_fait", yes=10, no=8),
+    10: FlowStep("question", "toujours_consciente", yes=4, no=12),
+    11: FlowStep("end", outcome="desobstruction"),
+    12: FlowStep("end", outcome="perte_de_connaissance"),
+}
+
 START_STEP = 1
 FLOWS: dict[str, dict[int, FlowStep]] = {
     "arret_cardiaque": CARDIAC_ARREST_FLOW,
+    "etouffement": CHOKING_FLOW,
 }
 
 

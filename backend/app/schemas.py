@@ -24,7 +24,7 @@ class GPSData(BaseModel):
 class SessionStartRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    urgence_type: Literal["arret_cardiaque"] = "arret_cardiaque"
+    urgence_type: Literal["arret_cardiaque", "etouffement"] = "arret_cardiaque"
     age_group: Literal["adulte"] = "adulte"
     gps_data: Optional[GPSData] = None      # absent si le GPS est refusé
 
