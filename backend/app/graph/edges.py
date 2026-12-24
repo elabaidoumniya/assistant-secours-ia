@@ -44,6 +44,9 @@ CARDIAC_ARREST_FLOW: dict[int, FlowStep] = {
     12: FlowStep("end", outcome="relais_secours"),
 }
 START_STEP = 1
+FLOWS: dict[str, dict[int, FlowStep]] = {
+    "arret_cardiaque": CARDIAC_ARREST_FLOW,
+}
 
 
 def validate_flow(flow: dict[int, FlowStep], start: int = START_STEP) -> None:

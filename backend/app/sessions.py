@@ -18,7 +18,7 @@ from knowledge_base.ingestion.indexer import HashEmbedder, QdrantStepRetriever, 
 
 from .graph import GraphState, build_graph, new_session_state, run_turn
 from .graph.bilan import build_bilan
-from .graph.edges import CARDIAC_ARREST_FLOW
+from .graph.edges import FLOWS
 from .schemas import GPSData, ParamedicReport, SessionStartRequest, StepResponse
 
 PROTOCOLES_DIR = Path(__file__).resolve().parents[2] / "data" / "protocoles"
@@ -41,16 +41,18 @@ class SessionStore:
     def __init__(self, retriever=None, clock: Optional[Callable[[], datetime]] = None):
         retriever = retriever or make_retriever()
         kwargs = {"clock": clock} if clock else {}
-        self._graph = build_graph(retriever, **kwargs)
+        # Un graphe compilé par type d'urgence.
+        self._graphs = {urgence: build_graph(retriever, flow=flow, **kwargs)
+                        for urgence, flow in FLOWS.items()}
         self._states: dict[str, GraphState] = {}
         self._gps: dict[str, Optional[GPSData]] = {}
         self._lock = threading.Lock()
 
     def start(self, req: SessionStartRequest) -> StepResponse:
         session_id = uuid.uuid4().hex
+        graph = self._graphs[req.urgence_type]
         with self._lock:
-            state = run_turn(self._graph,
-                             new_session_state(session_id, req.urgence_type, req.age_group))
+            state = run_turn(graph, new_session_state(session_id, req.urgence_type, req.age_group))
             self._states[session_id] = state
             self._gps[session_id] = req.gps_data
             return self._response(state)
@@ -59,7 +61,7 @@ class SessionStore:
         with self._lock:
             state = self._get(session_id)
             if state.get("status") == "en_cours":      # session terminée : on ne rejoue rien
-                state = run_turn(self._graph, state, answer)
+                state = run_turn(self._graphs[state["urgence_type"]], state, answer)
                 self._states[session_id] = state
             return self._response(state)
 
@@ -74,8 +76,9 @@ class SessionStore:
             raise SessionNotFound(session_id) from None
 
     def _response(self, state: GraphState) -> StepResponse:
+        flow = FLOWS[state["urgence_type"]]
         current = state.get("current_step")
-        flow_step = CARDIAC_ARREST_FLOW.get(current) if current is not None else None
+        flow_step = flow.get(current) if current is not None else None
         return StepResponse(
             session_id=state["session_id"],
             intent=state["urgence_type"],
@@ -86,5 +89,5 @@ class SessionStore:
             status=state.get("status", "en_cours"),
             outcome=state.get("outcome"),
             gps_data=self._gps.get(state["session_id"]),
-            paramedic_report=ParamedicReport(**build_bilan(state)),
+            paramedic_report=ParamedicReport(**build_bilan(state, flow)),
         )
