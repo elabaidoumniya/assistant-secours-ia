@@ -1,0 +1,109 @@
+:root {
+  --bg-surface: #111318;
+  --bg-card: #1b1f27;
+  --text-main: #f4f6f9;
+  --text-muted: #b8c0cc;
+  --danger: #d92d20;
+  --danger-hover: #b42318;
+  --accent: #2563eb;
+  --ok: #15803d;
+  --banner-height: 112px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding-top: calc(var(--banner-height) + env(safe-area-inset-top, 0px));
+  font-family: system-ui, -apple-system, sans-serif;
+  background: var(--bg-surface);
+  color: var(--text-main);
+}
+
+.emergency-banner {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1000;
+  padding: calc(8px + env(safe-area-inset-top, 0px)) 12px 10px;
+  background: #0b0d11;
+  border-bottom: 2px solid var(--danger);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.emergency-banner__numbers {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.emergency-call {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  border-radius: 8px;
+  text-decoration: none;
+  color: #fff;
+  background: var(--danger);
+  font-weight: 700;
+}
+
+.emergency-call:active {
+  background: var(--danger-hover);
+}
+
+.emergency-call__num {
+  font-size: 1.2rem;
+  line-height: 1.1;
+}
+
+.emergency-call__label {
+  font-size: 0.72rem;
+  opacity: 0.95;
+}
+
+.emergency-banner__speaker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: var(--bg-card);
+  padding: 6px 10px;
+  border-radius: 8px;
+}
+
+.emergency-banner__speaker-text {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.speaker-btn {
+  flex-shrink: 0;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid #3a4252;
+  border-radius: 6px;
+  background: #242a36;
+  color: var(--text-main);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.speaker-btn--active {
+  background: var(--ok);
+  border-color: var(--ok);
+  color: #fff;
+}
+
+.app-main {
+  padding: 16px;
+}
