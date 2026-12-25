@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { sendAnswer, startSession } from './api/client'
-import type { Answer, StepResponse } from './api/types'
+import type { Answer, StepResponse, UrgenceType } from './api/types'
 import BilanPanel from './components/BilanPanel'
+import ChoixUrgence from './components/ChoixUrgence'
 import ConsigneCard from './components/ConsigneCard'
 import './App.css'
 
@@ -9,31 +10,14 @@ const ERROR_MESSAGE = 'Impossible de joindre le service. Appelez le 141 ou le 15
 
 export default function App() {
   const [step, setStep] = useState<StepResponse | null>(null)
-  const [busy, setBusy] = useState(true)
+  const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
-    let cancelled = false
-    startSession()
-      .then((first) => {
-        if (!cancelled) setStep(first)
-      })
-      .catch(() => {
-        if (!cancelled) setError(ERROR_MESSAGE)
-      })
-      .finally(() => {
-        if (!cancelled) setBusy(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
-  async function restart() {
+  async function begin(urgence: UrgenceType) {
     setBusy(true)
     setError(null)
     try {
-      setStep(await startSession())
+      setStep(await startSession(urgence))
     } catch {
       setError(ERROR_MESSAGE)
     } finally {
@@ -54,6 +38,11 @@ export default function App() {
     }
   }
 
+  function backToHome() {
+    setStep(null)
+    setError(null)
+  }
+
   return (
     <main className="app">
       {/* Le bandeau 141 / 15 est un composant de Khadija : à placer ici. */}
@@ -67,17 +56,11 @@ export default function App() {
 
       {step ? (
         <>
-          <ConsigneCard step={step} busy={busy} onAnswer={answer} onRestart={restart} />
+          <ConsigneCard step={step} busy={busy} onAnswer={answer} onRestart={backToHome} />
           <BilanPanel report={step.paramedic_report} />
         </>
       ) : (
-        !error && <p>Chargement…</p>
-      )}
-
-      {!step && error && (
-        <button type="button" onClick={restart} disabled={busy}>
-          Réessayer
-        </button>
+        <ChoixUrgence busy={busy} onChoose={begin} />
       )}
     </main>
   )

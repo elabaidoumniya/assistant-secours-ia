@@ -1,5 +1,6 @@
 // Miroir de backend/app/schemas.py : à garder synchronisé avec le contrat d'API.
 
+export type UrgenceType = 'arret_cardiaque' | 'etouffement'
 export type Answer = 'oui' | 'non' | 'ok' | 'incertain'
 export type StepKind = 'action' | 'question' | 'end'
 export type Status = 'en_cours' | 'termine' | 'escalade'
