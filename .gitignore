@@ -5,3 +5,4 @@ node_modules/
 .env
 *.pyc
 proxy/certs/ 
+frontend/.env.development
