@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field
 Answer = Literal["oui", "non", "ok", "incertain"]
 StepKind = Literal["action", "question", "end"]
 Status = Literal["en_cours", "termine", "escalade"]
+UrgenceType = Literal["arret_cardiaque", "etouffement"]
 
 
 class GPSData(BaseModel):
@@ -24,7 +25,7 @@ class GPSData(BaseModel):
 class SessionStartRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    urgence_type: Literal["arret_cardiaque", "etouffement"] = "arret_cardiaque"
+    urgence_type: UrgenceType = "arret_cardiaque"
     age_group: Literal["adulte"] = "adulte"
     gps_data: Optional[GPSData] = None      # absent si le GPS est refusé
 
@@ -38,23 +39,22 @@ class ChatMessageRequest(BaseModel):
 
 # ---------- Réponses ----------
 
+class Observation(BaseModel):
+    label: str
+    value: Optional[str] = None                     # None = inconnu
+    kind: Literal["texte", "heure"] = "texte"       # "heure" : valeur ISO 8601 à formater
+
+
 class ParamedicReport(BaseModel):
-    """Bilan secouriste : une information non recueillie vaut None (inconnue)."""
+    """Bilan secouriste : champs communs + observations propres à chaque urgence."""
     session_id: str
     urgence_type: str
     age_group: str
     heure_debut: Optional[str] = None
-    conscient: Optional[str] = None                 # oui | non
-    respiration_normale: Optional[str] = None       # oui | non
-    appel_confirme_a: Optional[str] = None
-    dae: Optional[str] = None                       # disponible | indisponible
-    compressions_demandees_a: Optional[str] = None
-    cycles_compressions_confirmes: int = 0
-    respiration_reprise: Optional[str] = None       # oui | non
-    secours_arrives: Optional[str] = None           # oui | non
     statut: Status
     issue: Optional[str] = None
     motif_escalade: Optional[str] = None
+    observations: list[Observation] = []
 
 
 class StepResponse(BaseModel):

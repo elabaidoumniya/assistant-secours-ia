@@ -10,22 +10,21 @@ export interface GPSData {
   accuracy?: number | null
 }
 
+export interface Observation {
+  label: string
+  value: string | null
+  kind: 'texte' | 'heure'
+}
+
 export interface ParamedicReport {
   session_id: string
   urgence_type: string
   age_group: string
   heure_debut: string | null
-  conscient: string | null
-  respiration_normale: string | null
-  appel_confirme_a: string | null
-  dae: string | null
-  compressions_demandees_a: string | null
-  cycles_compressions_confirmes: number
-  respiration_reprise: string | null
-  secours_arrives: string | null
   statut: Status
   issue: string | null
   motif_escalade: string | null
+  observations: Observation[]
 }
 
 export interface StepResponse {

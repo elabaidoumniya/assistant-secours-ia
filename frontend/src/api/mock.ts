@@ -45,17 +45,19 @@ function report(): ParamedicReport {
     urgence_type: 'arret_cardiaque',
     age_group: 'adulte',
     heure_debut: startedAt,
-    conscient: answers[1] ?? null,
-    respiration_normale: null,
-    appel_confirme_a: answers[2] ? new Date().toISOString() : null,
-    dae: dae === 'non' ? 'indisponible' : dae ? 'disponible' : null,
-    compressions_demandees_a: null,
-    cycles_compressions_confirmes: 0,
-    respiration_reprise: null,
-    secours_arrives: null,
     statut: finished ? 'termine' : 'en_cours',
     issue: finished ? 'relais_secours' : null,
     motif_escalade: null,
+    observations: [
+      { label: 'Victime consciente', value: answers[1] ?? null, kind: 'texte' },
+      { label: 'Appel confirmé à', value: answers[2] ? new Date().toISOString() : null, kind: 'heure' },
+      {
+        label: 'Défibrillateur (DAE)',
+        value: dae === 'non' ? 'indisponible' : dae ? 'disponible' : null,
+        kind: 'texte',
+      },
+      { label: 'Cycles de compressions confirmés', value: '0', kind: 'texte' },
+    ],
   }
 }
 
