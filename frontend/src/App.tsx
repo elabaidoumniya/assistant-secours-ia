@@ -5,91 +5,75 @@ import BilanPanel from './components/BilanPanel'
 import ChoixUrgence from './components/ChoixUrgence'
 import ConsigneCard from './components/ConsigneCard'
 import { EmergencyBanner } from './components/EmergencyBanner'
+import { useLanguage } from './i18n/LanguageContext'
 import type { Locale } from './types/emergency'
 import './App.css'
 
-const ERROR_MESSAGE = 'Impossible de joindre le service. Appelez le 141 ou le 15.'
-
-const LOCALES: Locale[] = ['fr', 'ar', 'darija']
+const LANGUAGES: { code: Locale; label: string }[] = [
+  { code: 'fr', label: 'Français' },
+  { code: 'ar', label: 'العربية' },
+  { code: 'darija', label: 'الدارجة' },
+]
 
 export default function App() {
+  const { locale, setLocale, t } = useLanguage()
   const [step, setStep] = useState<StepResponse | null>(null)
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [hasError, setHasError] = useState(false)
 
-  const [locale, setLocale] = useState<Locale>('fr')
-  const [speakerReady, setSpeakerReady] = useState(false)
-
-  async function begin(urgence: UrgenceType) {
+  async function run(request: () => Promise<StepResponse>) {
     setBusy(true)
-    setError(null)
+    setHasError(false)
     try {
-      setStep(await startSession(urgence))
+      setStep(await request())
     } catch {
-      setError(ERROR_MESSAGE)
+      setHasError(true)
     } finally {
       setBusy(false)
     }
   }
 
-  async function answer(value: Answer) {
-    if (!step) return
-    setBusy(true)
-    setError(null)
-    try {
-      setStep(await sendAnswer(step.session_id, value))
-    } catch {
-      setError(ERROR_MESSAGE)
-    } finally {
-      setBusy(false)
-    }
+  const begin = (urgence: UrgenceType) => run(() => startSession(urgence))
+
+  const answer = (value: Answer) => {
+    if (step) run(() => sendAnswer(step.session_id, value))
   }
 
   function backToHome() {
     setStep(null)
-    setError(null)
+    setHasError(false)
   }
 
   return (
     <>
-      <EmergencyBanner locale={locale} onSpeakerAck={setSpeakerReady} />
+      <EmergencyBanner />
 
-      <main className="app app-main" dir={locale === 'ar' ? 'rtl' : 'ltr'}>
+      <main className="app app-main">
         <div className="app__topbar">
-          <div className="locale-switch" role="group" aria-label="Langue">
-            {LOCALES.map((lang) => (
+          <div className="locale-switch" role="group" aria-label={t.language}>
+            {LANGUAGES.map(({ code, label }) => (
               <button
-                key={lang}
+                key={code}
                 type="button"
-                aria-pressed={locale === lang}
-                onClick={() => setLocale(lang)}
+                aria-pressed={locale === code}
+                disabled={busy || step !== null}
+                onClick={() => setLocale(code)}
               >
-                {lang.toUpperCase()}
+                {label}
               </button>
             ))}
           </div>
-
-          <span className="speaker-status">
-            Haut-parleur : {speakerReady ? 'actif' : 'non confirmé'}
-          </span>
         </div>
 
-        <h1 className="app__title">Assistant de secours IA</h1>
+        <h1 className="app__title">{t.title}</h1>
 
-        {error && (
-          <p className="app__error" role="alert">
-            {error}
-          </p>
+        {hasError && (
+          <p className="app__error" role="alert">{t.serviceError}</p>
         )}
 
         {step ? (
           <>
-            <ConsigneCard
-              step={step}
-              busy={busy}
-              onAnswer={answer}
-              onRestart={backToHome}
-            />
+            <ConsigneCard step={step} busy={busy} onAnswer={answer} onRestart={backToHome} />
             <BilanPanel report={step.paramedic_report} />
           </>
         ) : (

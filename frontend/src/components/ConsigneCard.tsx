@@ -1,4 +1,5 @@
 import type { Answer, StepResponse } from '../api/types'
+import { useLanguage } from '../i18n/LanguageContext'
 
 interface Props {
   step: StepResponse
@@ -9,6 +10,7 @@ interface Props {
 
 export default function ConsigneCard({ step, busy, onAnswer, onRestart }: Props) {
   const isEnd = step.step_kind === 'end'
+  const { t } = useLanguage()
 
   return (
     <section className={`consigne consigne--${step.status}`} aria-live="polite">
@@ -23,7 +25,7 @@ export default function ConsigneCard({ step, busy, onAnswer, onRestart }: Props)
       {isEnd ? (
         <div className="consigne__actions">
           <button type="button" disabled={busy} onClick={onRestart}>
-            Nouvelle session
+            {t.newSession}
           </button>
         </div>
       ) : (
@@ -31,16 +33,16 @@ export default function ConsigneCard({ step, busy, onAnswer, onRestart }: Props)
           {step.step_kind === 'question' ? (
             <>
               <button type="button" disabled={busy} onClick={() => onAnswer('oui')}>
-                Oui
+                {t.yes}
               </button>
               <button type="button" disabled={busy} onClick={() => onAnswer('non')}>
-                Non
+                {t.no}
               </button>
             </>
           ) : (
             <>
               <button type="button" disabled={busy} onClick={() => onAnswer('ok')}>
-                OK, c'est fait
+                {t.done}
               </button>
               {step.skippable && (
                 <button
@@ -49,7 +51,7 @@ export default function ConsigneCard({ step, busy, onAnswer, onRestart }: Props)
                   disabled={busy}
                   onClick={() => onAnswer('non')}
                 >
-                  Non, impossible
+                  {t.impossible}
                 </button>
               )}
             </>
@@ -60,7 +62,7 @@ export default function ConsigneCard({ step, busy, onAnswer, onRestart }: Props)
             disabled={busy}
             onClick={() => onAnswer('incertain')}
           >
-            Je ne sais pas
+            {t.dontKnow}
           </button>
         </div>
       )}

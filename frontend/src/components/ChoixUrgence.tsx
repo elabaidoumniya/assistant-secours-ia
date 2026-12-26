@@ -1,37 +1,28 @@
 import type { UrgenceType } from '../api/types'
+import { useLanguage } from '../i18n/LanguageContext'
 
 interface Props {
   busy: boolean
   onChoose: (urgence: UrgenceType) => void
 }
 
-const CHOIX: { type: UrgenceType; label: string; aide: string }[] = [
-  {
-    type: 'arret_cardiaque',
-    label: 'Arrêt cardiaque',
-    aide: 'La victime est inconsciente et ne respire pas, ou respire anormalement.',
-  },
-  {
-    type: 'etouffement',
-    label: 'Étouffement',
-    aide: "La victime s'étouffe avec un aliment ou un objet.",
-  },
-]
+const CHOIX = ['arret_cardiaque', 'etouffement'] as const satisfies readonly UrgenceType[]
 
 export default function ChoixUrgence({ busy, onChoose }: Props) {
-  return (
-    <section className="choix" aria-label="Choix de l'urgence">
-      <p className="choix__question">Que se passe-t-il ?</p>
-      {CHOIX.map((choix) => (
+  const { t } = useLanguage()
+    return (
+    <section className="choix" aria-label={t.choiceLabel}>
+      <p className="choix__question">{t.whatHappens}</p>
+      {CHOIX.map((type) => (
         <button
-          key={choix.type}
+          key={type}
           type="button"
           className="choix__button"
           disabled={busy}
-          onClick={() => onChoose(choix.type)}
+          onClick={() => onChoose(type)}
         >
-          <span className="choix__label">{choix.label}</span>
-          <span className="choix__aide">{choix.aide}</span>
+          <span className="choix__label">{t.urgences[type].label}</span>
+          <span className="choix__aide">{t.urgences[type].aide}</span>
         </button>
       ))}
     </section>

@@ -1,15 +1,9 @@
 import type { ParamedicReport } from '../api/types'
+import { useLanguage } from '../i18n/LanguageContext'
 
 const INCONNU = 'inconnu'
 
-const ISSUES: Record<string, string> = {
-  victime_consciente: 'Victime consciente',
-  respire_normalement: 'Respire normalement',
-  relais_secours: 'Relais confié aux secours',
-  desobstruction: 'Voies respiratoires dégagées',
-  perte_de_connaissance: 'Perte de connaissance : réanimation à commencer',
-  escalade: 'Redirigé vers le 141 ou le 15',
-}
+
 
 function heure(iso: string | null): string {
   if (!iso) return INCONNU
@@ -18,26 +12,30 @@ function heure(iso: string | null): string {
 }
 
 export default function BilanPanel({ report }: { report: ParamedicReport | null }) {
+  const { t } = useLanguage()
   if (!report) return null
 
-  const rows: [string, string][] = [
-    ['Début de la session', heure(report.heure_debut)],
+    const rows: [string, string][] = [
+    [t.sessionStart, heure(report.heure_debut)],
     ...report.observations.map((o): [string, string] => [
       o.label,
       o.kind === 'heure' ? heure(o.value) : (o.value ?? INCONNU),
     ]),
-    ['Issue', report.issue ? (ISSUES[report.issue] ?? report.issue) : 'en cours'],
+    [t.outcome, report.issue ? (t.issues[report.issue] ?? report.issue) : t.ongoing],
   ]
-  if (report.motif_escalade) rows.push(["Motif d'escalade", report.motif_escalade])
+  if (report.motif_escalade) rows.push([t.escalationReason, report.motif_escalade])
+
 
   return (
-    <aside className="bilan" aria-label="Bilan secouriste">
-      <h2 className="bilan__title">Bilan secouriste</h2>
+        <aside className="bilan" aria-label={t.reportTitle}>
+      <h2 className="bilan__title">{t.reportTitle}</h2>
       <dl className="bilan__list">
         {rows.map(([label, value]) => (
           <div className="bilan__row" key={label}>
-            <dt>{label}</dt>
-            <dd className={value === INCONNU ? 'bilan__unknown' : undefined}>{value}</dd>
+            <dt dir="auto">{label}</dt>
+            <dd dir="auto" className={value === INCONNU ? 'bilan__unknown' : undefined}>
+              {value === INCONNU ? t.unknown : value}
+            </dd>
           </div>
         ))}
       </dl>
