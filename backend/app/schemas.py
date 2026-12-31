@@ -37,6 +37,13 @@ class ChatMessageRequest(BaseModel):
     answer: Answer
 
 
+class ChatTextRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    session_id: Optional[str] = Field(default=None, min_length=1)  # absent = début
+    message: str = Field(min_length=1, max_length=500)
+
+
 # ---------- Réponses ----------
 
 class Observation(BaseModel):
