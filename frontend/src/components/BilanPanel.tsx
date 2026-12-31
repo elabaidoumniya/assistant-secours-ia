@@ -26,12 +26,12 @@ export default function BilanPanel({ report }: { report: ParamedicReport | null 
   if (report.motif_escalade) rows.push([t.escalationReason, report.motif_escalade])
 
 
-  return (
-        <aside className="bilan" aria-label={t.reportTitle}>
-      <h2 className="bilan__title">{t.reportTitle}</h2>
+    return (
+    <details className="bilan" open={report.statut !== 'en_cours'}>
+      <summary className="bilan__title">{t.reportTitle}</summary>
       <dl className="bilan__list">
-        {rows.map(([label, value]) => (
-          <div className="bilan__row" key={label}>
+        {rows.map(([label, value], i) => (
+          <div className="bilan__row" key={`${label}-${i}`}>
             <dt dir="auto">{label}</dt>
             <dd dir="auto" className={value === INCONNU ? 'bilan__unknown' : undefined}>
               {value === INCONNU ? t.unknown : value}
@@ -39,6 +39,6 @@ export default function BilanPanel({ report }: { report: ParamedicReport | null 
           </div>
         ))}
       </dl>
-    </aside>
+    </details>
   )
 }

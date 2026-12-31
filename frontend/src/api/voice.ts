@@ -1,0 +1,24 @@
+import type { StepResponse } from './types'
+import type { Locale } from '../types/emergency'
+
+export interface VoiceResult { transcript: string; intent: string; confidence: number }
+
+export async function sendVoice(
+  audio: Blob, locale: Locale, sessionId: string, kind: StepResponse['step_kind'],
+): Promise<VoiceResult> {
+  // réponse simulée, uniquement en développement
+  if (import.meta.env.DEV && import.meta.env.VITE_MOCK_VOICE === 'true') {
+    return { transcript: 'test', intent: kind === 'question' ? 'oui' : 'ok', confidence: 1 }
+  }
+  const form = new FormData()
+  form.append('audio', audio, audio.type.includes('mp4') ? 'voix.mp4' : 'voix.webm')
+  form.append('locale', locale)
+  form.append('context', 'reponse')
+  form.append('session_id', sessionId)
+
+  const res = await fetch('/api/voice/intent', {
+    method: 'POST', body: form, signal: AbortSignal.timeout(10000),
+  })
+  if (!res.ok) throw new Error(`Erreur voix ${res.status}`)
+  return res.json()
+}

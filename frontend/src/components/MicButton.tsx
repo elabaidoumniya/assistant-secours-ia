@@ -1,49 +1,23 @@
-import { useEffect, useRef, useState } from "react";
-import type { Locale } from "../types/emergency";
-import { T } from "../i18n/translations";
+import { useLanguage } from '../i18n/LanguageContext'
 
-export function MicButton({ locale, onAudio }: { locale: Locale; onAudio: (audio: Blob) => void }) {
-  const [recording, setRecording] = useState(false);
-  const [error, setError] = useState(false);
-  const recorder = useRef<MediaRecorder | null>(null);
-  const pending = useRef(false);
+interface Props {
+  active: boolean
+  sending: boolean
+  error: boolean
+  message: 'notUnderstood' | 'voiceError' | null
+  onToggle: () => void
+}
 
-  // coupe le micro si le composant disparaît
-  useEffect(() => () => {
-    recorder.current?.stream.getTracks().forEach((t) => t.stop());
-  }, []);
-
-  const toggle = async () => {
-    if (recording) return recorder.current?.stop();
-    if (pending.current) return;
-    pending.current = true;
-    setError(false);
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const rec = new MediaRecorder(stream);
-      const chunks: Blob[] = [];
-      rec.ondataavailable = (e) => chunks.push(e.data);
-      rec.onstop = () => {
-        stream.getTracks().forEach((t) => t.stop());
-        setRecording(false);
-        onAudio(new Blob(chunks, { type: rec.mimeType }));
-      };
-      recorder.current = rec;
-      rec.start();
-      setRecording(true);
-    } catch {
-      setError(true);
-    } finally {
-      pending.current = false;
-    }
-  };
-
+export function MicButton({ active, sending, error, message, onToggle }: Props) {
+  const { t } = useLanguage()
   return (
-    <div dir={T[locale].dir}>
-      <button type="button" aria-pressed={recording} onClick={toggle}>
-        {recording ? T[locale].micStop : T[locale].micStart}
+    <div className="mic">
+      <button type="button" className="button-secondary mic__button" aria-pressed={active} onClick={onToggle}>
+        {active ? t.micStop : t.micStart}
       </button>
-      {error && <p role="alert">{T[locale].micError}</p>}
+      {active && <p role="status">{sending ? t.micSending : t.micListening}</p>}
+      {error && <p role="alert">{t.micError}</p>}
+      {message && <p role="alert">{t[message]}</p>}
     </div>
-  );
+  )
 }
