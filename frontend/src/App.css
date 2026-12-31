@@ -241,3 +241,6 @@ footer > span { color: #637681; font-size: 10px; } footer > a { display: flex; a
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+.chat-bubble--current.chat-bubble--escalade { border: 2px solid #a72f31; background: #fff0ee; }
+.chat-bubble--current.chat-bubble--termine { border: 2px solid #1fa269; background: #eaf6ef; }
