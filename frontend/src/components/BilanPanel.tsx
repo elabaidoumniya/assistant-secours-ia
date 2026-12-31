@@ -31,16 +31,16 @@ export default function BilanPanel({ report }: { report: ParamedicReport | null 
   if (report.motif_escalade) rows.push(["Motif d'escalade", report.motif_escalade])
 
   return (
-    <aside className="bilan" aria-label="Bilan secouriste">
-      <h2 className="bilan__title">Bilan secouriste</h2>
+    <details className="bilan" open={report.statut !== 'en_cours'}>
+      <summary className="bilan__title">Bilan secouriste</summary>
       <dl className="bilan__list">
-        {rows.map(([label, value]) => (
-          <div className="bilan__row" key={label}>
+        {rows.map(([label, value], i) => (
+          <div className="bilan__row" key={`${label}-${i}`}>
             <dt>{label}</dt>
             <dd className={value === INCONNU ? 'bilan__unknown' : undefined}>{value}</dd>
           </div>
         ))}
       </dl>
-    </aside>
+    </details>
   )
 }
