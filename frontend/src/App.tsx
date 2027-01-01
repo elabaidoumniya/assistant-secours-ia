@@ -3,9 +3,10 @@ import { sendAnswer, startSession } from './api/client'
 import type { Answer, StepResponse, UrgenceType } from './api/types'
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, HeartPulse, LockKeyhole, MessageCircle, Phone, ShieldCheck, Siren, Wind, X } from './icons'
 import './App.css'
+import './sidebar.css'
 import { EmergencyBanner } from './components/EmergencyBanner'
 import { useLanguage } from './i18n/LanguageContext'
-import type { Locale } from './types/emergency'
+import { MOROCCO_EMERGENCY_NUMBERS, type Locale } from './types/emergency'
 import { detectUrgenceFromVoice, sendVoice, speakText } from './api/voice'
 import { MicButton } from './components/MicButton'
 import { useHandsFree } from './hooks/useHandsFree'
@@ -28,7 +29,7 @@ function heure(iso: string | null) {
 }
 
 function EmergencyStrip() {
-  return <div className="emergency-strip"><div className="emergency-copy"><span className="live-dot" /> Urgence en cours ? <span>Appelez directement les secours.</span></div><div className="emergency-links"><a href="tel:141" aria-label="Appeler le 141"><Phone size={15} />141</a><a href="tel:15" aria-label="Appeler le 15"><Phone size={15} />15</a></div></div>
+  return <div className="emergency-strip"><div className="emergency-copy"><span className="live-dot" /> Urgence en cours ? <span>Appelez directement les secours.</span></div><div className="emergency-links">{MOROCCO_EMERGENCY_NUMBERS.map(({ number, label }) => <a key={number} href={`tel:${number}`} aria-label={`Appeler le ${number} (${label.fr})`}><Phone size={15} />{number}</a>)}</div></div>
 }
 
 function Brand({ onClick }: { onClick: () => void }) {
@@ -43,7 +44,7 @@ function Landing({ onStart, onTry, onLogin }: { onStart: () => void; onTry: () =
         <div className="hero-copy"><div className="eyebrow"><span className="eyebrow-dot" /> L&apos;ASSISTANT DE PREMIERS SECOURS</div><h1>Dans l&apos;urgence,<br />un <span>premier geste</span><br />peut tout changer.</h1><p className="hero-text">Un guide clair, étape par étape, pour vous aider à agir pendant que les secours arrivent.</p><div className="hero-actions"><button className="button-primary" onClick={onStart}>Commencer <ArrowRight size={18} /></button><a className="text-link" href="#comment">Découvrir le fonctionnement <ArrowDown size={15} /></a></div><div className="trust-line"><ShieldCheck size={17} /> Conseils guidés · Vous gardez le contrôle</div></div>
         <div className="hero-visual" aria-label="Aperçu de l’assistant de secours" role="img"><div className="visual-top"><span><span className="live-dot" /> ASSISTANT ACTIF</span><span>GUIDE 01 — 04</span></div><div className="pulse-orbit orbit-one" /><div className="pulse-orbit orbit-two" /><div className="pulse-core"><HeartPulse size={45} strokeWidth={1.6} /></div><div className="visual-message"><div className="mini-avatar"><HeartPulse size={14} /></div><div><small>ASSISTANT DE SECOURS</small><p>La personne est-elle consciente ?</p></div></div><div className="visual-reply">Oui, elle réagit <Check size={14} /></div><div className="visual-foot"><span>UNE ÉTAPE À LA FOIS</span><span className="visual-status"><span className="live-dot" /> EN COURS</span></div><span className="visual-index">01<span> / 04</span></span></div>
       </section>
-      <section className="callout" id="urgence"><div className="callout-icon"><Siren size={19} /></div><p><strong>Danger immédiat ? N&apos;attendez pas.</strong> Appelez les secours directement.</p><div className="callout-phones"><a href="tel:141"><Phone size={15} />141</a><a href="tel:15"><Phone size={15} />15</a></div></section>
+      <section className="callout" id="urgence"><div className="callout-icon"><Siren size={19} /></div><p><strong>Danger immédiat ? N&apos;attendez pas.</strong> Appelez les secours directement.</p><div className="callout-phones">{MOROCCO_EMERGENCY_NUMBERS.map(({ number, label }) => <a key={number} href={`tel:${number}`} aria-label={`Appeler le ${number} (${label.fr})`}><Phone size={15} />{number}</a>)}</div></section>
       <section className="how-section" id="comment"><div className="section-heading"><div><div className="eyebrow">SIMPLE, MÊME SOUS PRESSION</div><h2>Vous n&apos;êtes pas seul·e.</h2></div><p>Pas besoin de tout savoir. L&apos;assistant vous accompagne à votre rythme.</p></div><div className="steps-grid"><article><span className="step-number">01</span><div className="step-icon"><MessageCircle size={20} /></div><h3>Décrivez la situation</h3><p>Choisissez ce qui se passe. Aucun long formulaire à remplir.</p></article><article><span className="step-number">02</span><div className="step-icon"><ArrowRight size={20} /></div><h3>Suivez une consigne</h3><p>Une question ou une action à la fois, formulée simplement.</p></article><article><span className="step-number">03</span><div className="step-icon"><Phone size={20} /></div><h3>Restez avec les secours</h3><p>Appelez le 141 ou le 15. L&apos;assistant ne remplace pas un professionnel.</p></article></div></section>
       <section className="start-banner"><div><div className="eyebrow">PRÊT·E À ÊTRE GUIDÉ·E ?</div><h2>On avance ensemble.</h2></div><button className="button-primary" onClick={onStart}>Ouvrir l&apos;assistant <ArrowRight size={18} /></button></section>
     </main><footer><Brand onClick={onTry} /><span>Un outil d&apos;orientation. En cas d&apos;urgence, appelez les secours.</span><a href="tel:141">141 <ArrowUpRight size={13} /></a></footer>
@@ -232,10 +233,20 @@ function Assistant({ onHome }: { onHome: () => void }) {
         <div className="assistant-nav-title"><span className="live-dot" /> {t.guided}</div>
         <button className="exit-button" onClick={onHome}><X size={17} /><span>{t.quit}</span></button>
       </header>
-      <EmergencyBanner />
-      <LanguageSwitch disabled={busy || step !== null} />
 
       <main className="assistant-main">
+        <div className="assistant-layout">
+          <aside className="assistant-side">
+            <section className="side-card">
+              <div className="side-title">{t.language}</div>
+              <LanguageSwitch disabled={busy || step !== null} />
+            </section>
+            <section className="side-card">
+              <div className="side-title">{t.emergencyNumbers}<ShieldCheck size={17} /></div>
+              <EmergencyBanner />
+            </section>
+          </aside>
+          <div className="assistant-content">
         <div className="chat-heading">
           <div className="eyebrow">{t.eyebrow}</div>
           <h1>{t.heading}</h1>
@@ -348,6 +359,8 @@ function Assistant({ onHome }: { onHome: () => void }) {
           </section>
         )}
         <p className="assistant-disclaimer"><ShieldCheck size={14} /> {t.disclaimer}</p>
+          </div>
+        </div>
       </main>
     </div>
   )
