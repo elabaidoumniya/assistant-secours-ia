@@ -69,6 +69,18 @@ const fr = {
   youActed: "VOUS AVEZ AGI",
   you: "Vous",
   disclaimer: "En cas de doute, suivez toujours les instructions des services d'urgence.",
+  myPosition: "Ma position",
+  geoSearching: "Recherche de votre position…",
+  geoFound: "Position détectée",
+  geoUnsupported: "La géolocalisation n'est pas prise en charge par ce navigateur.",
+  geoPermissionDenied: "Autorisation de localisation refusée. Vérifiez les permissions du navigateur.",
+  geoPositionUnavailable: "Position indisponible. Vérifiez le signal GPS et réessayez.",
+  geoTimeout: "La recherche de position a expiré. Réessayez.",
+  geoUnknownError: "Impossible de récupérer votre position.",
+  geoLat: "Latitude :", geoLon: "Longitude :", geoAccuracy: "Précision", geoMeters: "m",
+  geoAddress: "Adresse :", geoAddressLoading: "recherche…",
+  geoAddressNotFound: "Adresse introuvable.", geoAddressNetworkError: "Adresse indisponible. Vérifiez la connexion réseau.",
+  geoAddressError: "indisponible", geoRefresh: "Actualiser l'adresse",
 };
 
 const ar: typeof fr = {
@@ -140,6 +152,18 @@ const ar: typeof fr = {
   youActed: "لقد تصرفت",
   you: "أنت",
   disclaimer: "عند الشك، اتبع دائمًا تعليمات مصالح الطوارئ.",
+  myPosition: "موقعي",
+  geoSearching: "جارٍ تحديد موقعك…",
+  geoFound: "تم تحديد الموقع",
+  geoUnsupported: "المتصفح لا يدعم تحديد الموقع.",
+  geoPermissionDenied: "تم رفض إذن الموقع. تحقق من إعدادات المتصفح.",
+  geoPositionUnavailable: "الموقع غير متاح. تحقق من إشارة GPS وحاول مجددًا.",
+  geoTimeout: "انتهت مهلة تحديد الموقع. حاول مجددًا.",
+  geoUnknownError: "تعذر الحصول على موقعك.",
+  geoLat: "خط العرض:", geoLon: "خط الطول:", geoAccuracy: "الدقة", geoMeters: "م",
+  geoAddress: "العنوان:", geoAddressLoading: "جارٍ البحث…",
+  geoAddressNotFound: "لم يتم العثور على العنوان.", geoAddressNetworkError: "العنوان غير متاح. تحقق من الاتصال بالإنترنت.",
+  geoAddressError: "غير متاح", geoRefresh: "تحديث العنوان",
 };
 
 const darija: typeof fr = {
@@ -211,6 +235,18 @@ const darija: typeof fr = {
   youActed: "درتي اللي عليك",
   you: "نتا",
   disclaimer: "إلا شكيتي، تبع ديما تعليمات الإسعاف.",
+  myPosition: "البلاصة ديالي",
+  geoSearching: "كنحددو البلاصة ديالك…",
+  geoFound: "تحددت البلاصة",
+  geoUnsupported: "المتصفح ما كيدعمش تحديد البلاصة.",
+  geoPermissionDenied: "ما تعطاتش صلاحية الموقع. شوف إعدادات المتصفح.",
+  geoPositionUnavailable: "الموقع ما متوفرش. شوف إشارة GPS وعاود حاول.",
+  geoTimeout: "سالاو الوقت باش نحددو الموقع. عاود حاول.",
+  geoUnknownError: "ما قدرناش نجيبو الموقع ديالك.",
+  geoLat: "خط العرض:", geoLon: "خط الطول:", geoAccuracy: "الدقة", geoMeters: "م",
+  geoAddress: "العنوان:", geoAddressLoading: "كنقلبو…",
+  geoAddressNotFound: "ما لقيناش العنوان.", geoAddressNetworkError: "العنوان ما متوفرش. شوف الاتصال بالإنترنت.",
+  geoAddressError: "ما كاينش", geoRefresh: "عاود قلب على العنوان",
 };
 
 export const T: Record<Locale, typeof fr> = { fr, ar, darija };

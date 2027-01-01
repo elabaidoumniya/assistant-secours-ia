@@ -26,6 +26,22 @@
 /* Numéros : toute la largeur de la carte */
 .assistant-side .emergency-banner__numbers { width: 100%; max-width: none; }
 
+.location-card { display: grid; gap: 10px; color: var(--card-foreground); }
+.location-card__message, .location-card__accuracy,
+.location-card__coordinates p, .location-card__address p {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.location-card__coordinates { display: grid; gap: 7px; }
+.location-card__coordinates p { display: grid; gap: 2px; }
+.location-card__coordinates strong { color: var(--card-foreground); font-size: 13px; overflow-wrap: anywhere; }
+.location-card__address { display: grid; gap: 5px; padding-block-start: 9px; border-block-start: 1px solid var(--border); }
+.location-card__address p { overflow-wrap: anywhere; }
+.location-card__address small { color: var(--muted-foreground); font-size: 10px; text-align: end; }
+.location-card__refresh { width: 100%; min-height: 40px; padding-inline: 10px; font-size: 12px; }
+
 /* Micro : mêmes marges que les cartes de situation */
 .urgency-picker .mic { margin: 0 18px 10px; }
 .urgency-picker .mic__button { border-radius: 11px; }

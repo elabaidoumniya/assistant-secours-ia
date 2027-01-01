@@ -5,6 +5,7 @@ import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, Hea
 import './App.css'
 import './sidebar.css'
 import { EmergencyBanner } from './components/EmergencyBanner'
+import { LocationCard } from './components/LocationCard'
 import { useLanguage } from './i18n/LanguageContext'
 import { MOROCCO_EMERGENCY_NUMBERS, type Locale } from './types/emergency'
 import { detectUrgenceFromVoice, sendVoice, speakText } from './api/voice'
@@ -246,6 +247,13 @@ function Assistant({ onHome }: { onHome: () => void }) {
             <section className="side-card">
               <div className="side-title">{t.emergencyNumbers}<ShieldCheck size={17} /></div>
               <EmergencyBanner />
+            </section>
+            <section className="side-card">
+              <div className="side-title">
+                <span>{t.myPosition}</span>
+                <span aria-hidden="true">📍</span>
+              </div>
+              <LocationCard />
             </section>
           </aside>
           <div className="assistant-content">
