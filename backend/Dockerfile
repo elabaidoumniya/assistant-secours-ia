@@ -1,7 +1,9 @@
 FROM python:3.11-slim
 WORKDIR /srv
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+ARG INSTALL_VOICE=true
+COPY requirements.txt requirements-voice.txt ./
+RUN pip install --no-cache-dir -r requirements.txt \
+    && if [ "$INSTALL_VOICE" = "true" ]; then pip install --no-cache-dir -r requirements-voice.txt; fi
 COPY backend ./backend
 COPY knowledge_base ./knowledge_base
 COPY data ./data

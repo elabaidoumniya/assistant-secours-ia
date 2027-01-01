@@ -2,11 +2,29 @@ import logging
 import threading
 from typing import Optional, get_args
 
-from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Response, UploadFile
 
 from .nlu import get_classifieur, get_interpreteur
-from .schemas import (ChatMessageRequest, ChatTextRequest, SessionStartRequest,
-                      StepResponse, UrgenceType)
+from .schemas import (
+    ChatMessageRequest,
+    ChatTextRequest,
+    SessionStartRequest,
+    StepResponse,
+    TTSRequest,
+    UrgenceType,
+    VoiceIntentResponse,
+    VoiceProcessResponse,
+)
+from .services import intent_classifier
+from .services.speech_service import (
+    MAX_AUDIO_BYTES,
+    AudioTooLargeError,
+    InvalidAudioError,
+    STTUnavailableError,
+    SpeechService,
+    TTSUnavailableError,
+    UnsupportedAudioFormatError,
+)
 from .sessions import SessionNotFound, SessionStore
 
 app = FastAPI(title="Assistant de secours IA")
@@ -15,6 +33,8 @@ logger = logging.getLogger(__name__)
 
 _store: Optional[SessionStore] = None
 _store_lock = threading.Lock()
+_speech: Optional[SpeechService] = None
+_speech_lock = threading.Lock()
 
 
 def get_store() -> SessionStore:
@@ -26,6 +46,14 @@ def get_store() -> SessionStore:
         if _store is None:
             _store = SessionStore()
         return _store
+
+
+def get_speech_service() -> SpeechService:
+    global _speech
+    with _speech_lock:
+        if _speech is None:
+            _speech = SpeechService()
+        return _speech
 
 
 @app.get("/api/health")
@@ -93,3 +121,130 @@ def report_summary(session_id: str = Query(min_length=1),
         return store.summary(session_id)
     except SessionNotFound:
         raise HTTPException(status_code=404, detail="Session inconnue")
+
+
+# ---------- Pipeline vocal local (J4) ----------
+
+@app.get("/api/voice/status")
+def voice_status(speech: SpeechService = Depends(get_speech_service)):
+    return speech.status()
+
+
+@app.post("/api/voice/process", response_model=VoiceProcessResponse)
+async def voice_process(
+    audio: UploadFile = File(...),
+    language: Optional[str] = Form(default=None),
+    session_id: Optional[str] = Form(default=None),
+    classify_intent: bool = Form(default=False),
+    advance_session: bool = Form(default=False),
+    speech: SpeechService = Depends(get_speech_service),
+    store: SessionStore = Depends(get_store),
+):
+    audio_bytes = await audio.read(MAX_AUDIO_BYTES + 1)
+    try:
+        result = speech.transcribe(
+            audio_bytes,
+            filename=audio.filename,
+            content_type=audio.content_type,
+            language=language,
+        )
+    except AudioTooLargeError as exc:
+        raise HTTPException(status_code=413, detail=str(exc))
+    except UnsupportedAudioFormatError as exc:
+        raise HTTPException(status_code=415, detail=str(exc))
+    except InvalidAudioError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except STTUnavailableError as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
+    finally:
+        await audio.close()
+
+    detected_intent: Optional[str] = None
+    if classify_intent and not result.no_speech:
+        classification = intent_classifier.classify(result.text)
+        detected_intent = classification["urgence"]
+
+    step: Optional[StepResponse] = None
+    if session_id and advance_session and not result.no_speech and result.parsed_answer:
+        try:
+            step = store.answer(session_id, result.parsed_answer)
+        except SessionNotFound:
+            raise HTTPException(status_code=404, detail="Session inconnue")
+
+    return VoiceProcessResponse(
+        text=result.text,
+        language=result.language,
+        duration=result.duration,
+        confidence=result.confidence,
+        no_speech=result.no_speech,
+        parsed_answer=result.parsed_answer,
+        intent=detected_intent,
+        step=step,
+    )
+
+
+@app.post("/api/voice/intent", response_model=VoiceIntentResponse)
+async def voice_intent(
+    audio: UploadFile = File(...),
+    language: Optional[str] = Form(default=None),
+    speech: SpeechService = Depends(get_speech_service),
+):
+    """Un seul appel : audio -> transcription (Whisper+VAD) -> classification d'urgence (J3)."""
+    audio_bytes = await audio.read(MAX_AUDIO_BYTES + 1)
+    try:
+        result = speech.transcribe(
+            audio_bytes,
+            filename=audio.filename,
+            content_type=audio.content_type,
+            language=language,
+        )
+    except AudioTooLargeError as exc:
+        raise HTTPException(status_code=413, detail=str(exc))
+    except UnsupportedAudioFormatError as exc:
+        raise HTTPException(status_code=415, detail=str(exc))
+    except InvalidAudioError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except STTUnavailableError as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
+    finally:
+        await audio.close()
+
+    if result.no_speech:
+        return VoiceIntentResponse(
+            text="",
+            intent="inconnu",
+            urgence="inconnu",
+            language=result.language,
+            duration=result.duration,
+            confidence=result.confidence,
+            no_speech=True,
+        )
+
+    classification = intent_classifier.classify(result.text)
+    urgence = classification["urgence"]
+    detected_lang = classification["langue"] if urgence != "inconnu" else result.language
+
+    return VoiceIntentResponse(
+        text=result.text,
+        intent=urgence,
+        urgence=urgence,
+        language=detected_lang,
+        duration=result.duration,
+        confidence=result.confidence,
+        no_speech=False,
+    )
+
+
+@app.post("/api/voice/tts")
+def voice_tts(req: TTSRequest, speech: SpeechService = Depends(get_speech_service)):
+    try:
+        wav_bytes = speech.synthesize(req.text, language=req.language)
+    except InvalidAudioError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except TTSUnavailableError as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
+    return Response(
+        content=wav_bytes,
+        media_type="audio/wav",
+        headers={"Cache-Control": "no-store"},
+    )

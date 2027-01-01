@@ -128,7 +128,6 @@ footer > span { color: #637681; font-size: 10px; } footer > a { display: flex; a
 .assistant-shell > .app-nav { height: 63px; border-bottom: 1px solid #dce5e8; }
 .assistant-nav-title { display: flex; align-items: center; gap: 8px; color: #506d77; font-size: 12px; font-weight: 700; }
 .exit-button { min-height: 36px; padding: 0 11px; background: transparent; color: #566c76; }
-.assistant-shell .emergency-strip { position: sticky; top: 0; z-index: 4; }
 .assistant-main { width: min(100% - 36px, 640px); margin: 0 auto; padding: 28px 0 35px; }
 .chat-heading { margin-bottom: 22px; }
 .chat-heading h1 { margin: 7px 0 3px; color: #183746; font-size: 25px; letter-spacing: -.045em; }
@@ -137,7 +136,7 @@ footer > span { color: #637681; font-size: 10px; } footer > a { display: flex; a
 .picker-top { padding: 13px 18px; display: flex; justify-content: space-between; border-bottom: 1px solid #e6edef; color: #68808a; font-size: 9px; font-weight: 800; letter-spacing: .12em; }
 .urgency-picker h2 { margin: 21px 19px 3px; color: #1e3e4e; font-size: 20px; letter-spacing: -.03em; }
 .picker-copy { margin: 0 19px 16px; color: #60747e; font-size: 12px; }
-.scenario-card { width: calc(100% - 36px); min-height: 82px; margin: 0 18px 10px; padding: 13px 13px; display: flex; align-items: center; gap: 13px; text-align: left; border: 1px solid #d9e4e7; border-radius: 11px; background: #fff; color: #345564; transition: border-color .16s, background .16s; }
+.scenario-card { width: calc(100% - 36px); min-height: 82px; margin: 0 18px 10px; padding: 13px 13px; display: flex; align-items: center; gap: 13px; text-align: start; border: 1px solid #d9e4e7; border-radius: 11px; background: #fff; color: #345564; transition: border-color .16s, background .16s; }
 .scenario-card:hover { border-color: #78adba; background: #f6fbfc; }
 .scenario-icon { width: 44px; height: 44px; flex: 0 0 44px; display: grid; place-items: center; border-radius: 12px; }
 .scenario-icon--blue { background: #e2eff3; color: #176c83; }
@@ -165,14 +164,14 @@ footer > span { color: #637681; font-size: 10px; } footer > a { display: flex; a
 .escalation-links { margin-top: 14px; display: flex; gap: 9px; }
 .escalation-links a { min-height: 48px; padding: 0 14px; display: flex; align-items: center; gap: 8px; border-radius: 8px; background: #a12f2d; color: #fff; text-decoration: none; font-size: 12px; font-weight: 800; }
 .escalation-links a:hover { background: #7f211f; }
-.notice-box { margin: 0 0 0 37px; padding: 10px 12px; border: 1px solid #e9dba8; border-radius: 9px; background: #fff8df; color: #5c4a19; font-size: 12px; line-height: 1.55; }
-.answer-area { padding: 10px 0 15px 37px; }
+.notice-box { margin: 0; margin-inline-start: 37px; padding: 10px 12px; border: 1px solid #e9dba8; border-radius: 9px; background: #fff8df; color: #5c4a19; font-size: 12px; line-height: 1.55; }
+.answer-area { padding: 10px 0 15px; padding-inline-start: 37px; }
 .answer-buttons { display: flex; gap: 10px; }
 .answer-button { min-height: 56px; flex: 1; }
 .button-secondary { min-height: 52px; padding: 0 20px; display: inline-flex; align-items: center; justify-content: center; gap: 12px; border: 1px solid #bad0d6; border-radius: 9px; background: #fff; color: #245165; font-size: 14px; font-weight: 700; }
 .button-secondary:hover { background: #f2f8f9; }
 .unsure-button { min-height: 42px; margin-top: 5px; padding: 0 8px; display: inline-flex; align-items: center; gap: 7px; border: 0; background: transparent; color: #326b7b; font-size: 12px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
-.report-panel { margin: 0 0 16px 37px; border: 1px solid #dce6e8; border-radius: 9px; background: #fcfdfd; }
+.report-panel { margin: 0 0 16px; margin-inline-start: 37px; border: 1px solid #dce6e8; border-radius: 9px; background: #fcfdfd; }
 .report-panel summary { min-height: 44px; padding: 0 13px; display: flex; align-items: center; justify-content: space-between; color: #435f6a; font-size: 12px; font-weight: 700; cursor: pointer; list-style: none; }
 .report-panel summary::-webkit-details-marker { display: none; }
 .report-panel[open] summary svg { transform: rotate(180deg); }
@@ -232,9 +231,9 @@ footer > span { color: #637681; font-size: 10px; } footer > a { display: flex; a
   .chat-heading h1 { font-size: 23px; }
   .conversation { padding: 0 12px; }
   .chat-bubble--current p { font-size: 21px; }
-  .answer-area { padding-left: 0; }
-  .report-panel { margin-left: 0; }
-  .notice-box { margin-left: 0; }
+  .answer-area { padding-inline-start: 0; }
+  .report-panel { margin-inline-start: 0; }
+  .notice-box { margin-inline-start: 0; }
   .chat-row--assistant .chat-bubble { max-width: calc(100% - 37px); }
   .escalation-links { flex-direction: column; }
 }
@@ -244,3 +243,24 @@ footer > span { color: #637681; font-size: 10px; } footer > a { display: flex; a
 
 .chat-bubble--current.chat-bubble--escalade { border: 2px solid #a72f31; background: #fff0ee; }
 .chat-bubble--current.chat-bubble--termine { border: 2px solid #1fa269; background: #eaf6ef; }
+
+/* Bandeau d'urgence */
+.assistant-shell .emergency-banner { position: sticky; top: 0; z-index: 10; padding: 8px 12px; background: #f9e9e7; }
+.emergency-banner__numbers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; max-width: 640px; margin: auto; }
+.emergency-call { display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-height: 56px; padding: 4px; border-radius: 8px; background: #a12f2d; color: #fff; text-decoration: none; text-align: center; }
+.emergency-call__num { font-size: 1.25rem; font-weight: 800; }
+.emergency-call__label { font-size: .7rem; line-height: 1.2; }
+
+/* Choix de la langue */
+.locale-switch { display: flex; justify-content: center; gap: 8px; padding: 10px 12px 0; }
+.locale-switch button { min-height: 40px; padding: 0 14px; border: 1px solid #cad8dd; border-radius: 8px; background: #fff; }
+.locale-switch button[aria-pressed="true"] { background: #176c83; border-color: #176c83; color: #fff; }
+.locale-switch button:disabled { opacity: .55; cursor: default; }
+
+@media (max-width: 420px) {
+  .emergency-banner__numbers { grid-template-columns: repeat(2, 1fr); }
+}
+.mic { margin-bottom: 10px; text-align: center; font-size: 14px; }
+.mic__button { width: 100%; }
+.mic__button[aria-pressed="true"] { border-color: #a12f2d; color: #a12f2d; }

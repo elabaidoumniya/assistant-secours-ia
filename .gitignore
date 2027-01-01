@@ -6,3 +6,5 @@ node_modules/
 *.pyc
 proxy/certs/ 
 frontend/.env.development
+models/
+scripts/out_*.wav
