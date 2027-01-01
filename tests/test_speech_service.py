@@ -32,10 +32,11 @@ class FakeWhisperModel:
         self.duration = duration
         self.last_call = None
 
-    def transcribe(self, path, **kwargs):
-        # Vérifie que le fichier existe pendant l'appel (il doit être supprimé après)
-        assert os.path.exists(path)
-        self.last_call = {"path": path, "kwargs": kwargs}
+    def transcribe(self, audio_input, **kwargs):
+        # Si c'est un chemin de fichier, il doit exister pendant l'appel (et être supprimé après).
+        if isinstance(audio_input, (str, os.PathLike)):
+            assert os.path.exists(audio_input)
+        self.last_call = {"audio_input": audio_input, "kwargs": kwargs}
         info = SimpleNamespace(language=self.language, duration=self.duration)
         return iter(self.segments), info
 
@@ -121,7 +122,9 @@ def test_clean_segments_filtre_le_bruit():
 
 # ---------- SpeechService ----------
 
-def test_transcribe_active_silero_vad_et_supprime_fichier_temp():
+def test_transcribe_wav_en_memoire_sans_pyav_ni_fichier_temp():
+    import numpy as np
+
     fake = FakeWhisperModel(
         [SimpleNamespace(text="Oui", no_speech_prob=0.02, avg_logprob=-0.1)],
         language="fr",
@@ -137,8 +140,23 @@ def test_transcribe_active_silero_vad_et_supprime_fichier_temp():
     assert res.duration == 1.2
     assert fake.last_call["kwargs"]["vad_filter"] is True
     assert "min_silence_duration_ms" in fake.last_call["kwargs"]["vad_parameters"]
-    # Fichier temporaire bien supprimé (aucune rétention audio)
-    assert not os.path.exists(fake.last_call["path"])
+    # WAV décodé directement en numpy float32 (contourne PyAV et n'écrit rien sur disque)
+    audio_in = fake.last_call["audio_input"]
+    assert isinstance(audio_in, np.ndarray)
+    assert audio_in.dtype == np.float32
+
+
+def test_transcribe_non_wav_supprime_fichier_temp():
+    fake = FakeWhisperModel(
+        [SimpleNamespace(text="ok", no_speech_prob=0.02, avg_logprob=-0.1)],
+        language="fr",
+        duration=1.0,
+    )
+    service = ss.SpeechService(whisper_model=fake)
+    service.transcribe(b"\x00" * 200, filename="msg.webm", content_type="audio/webm")
+    path = fake.last_call["audio_input"]
+    assert isinstance(path, str)
+    assert not os.path.exists(path)
 
 
 def test_transcribe_silence_donne_no_speech():

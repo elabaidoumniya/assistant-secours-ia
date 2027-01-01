@@ -3,9 +3,15 @@ import type { Locale } from '../types/emergency'
 
 export interface VoiceResult { transcript: string; intent: string; confidence: number | null; no_speech?: boolean }
 
+function audioFilename(audio: Blob): string {
+  if (audio.type.includes('wav')) return 'voix.wav'
+  if (audio.type.includes('mp4')) return 'voix.mp4'
+  return 'voix.webm'
+}
+
 export async function detectUrgenceFromVoice(audio: Blob, locale: Locale): Promise<VoiceResult> {
   const form = new FormData()
-  form.append('audio', audio, audio.type.includes('mp4') ? 'voix.mp4' : 'voix.webm')
+  form.append('audio', audio, audioFilename(audio))
   form.append('language', locale)
 
   const res = await fetch('/api/voice/intent', {
@@ -36,7 +42,7 @@ export async function sendVoice(
     return { transcript: 'test', intent: kind === 'question' ? 'oui' : 'ok', confidence: 1 }
   }
   const form = new FormData()
-  form.append('audio', audio, audio.type.includes('mp4') ? 'voix.mp4' : 'voix.webm')
+  form.append('audio', audio, audioFilename(audio))
   form.append('locale', locale)
   form.append('context', 'reponse')
   form.append('session_id', sessionId)

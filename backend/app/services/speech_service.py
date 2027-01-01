@@ -9,6 +9,7 @@ import io
 import math
 import os
 import re
+import sys
 import tempfile
 import threading
 import wave
@@ -226,6 +227,38 @@ def _clean_segments(segments: Any) -> tuple[str, Optional[float]]:
     return text, confidence
 
 
+def _decode_wav_to_float32_16k(audio_bytes: bytes) -> Any:
+    """Décode un WAV PCM en tableau numpy float32 mono 16 kHz (sans PyAV / sans fichier temp)."""
+    import numpy as np
+
+    with wave.open(io.BytesIO(audio_bytes), "rb") as wf:
+        channels = wf.getnchannels()
+        sample_width = wf.getsampwidth()
+        sample_rate = wf.getframerate()
+        raw = wf.readframes(wf.getnframes())
+
+    if sample_width == 1:
+        data = (np.frombuffer(raw, dtype=np.uint8).astype(np.float32) - 128.0) / 128.0
+    elif sample_width == 2:
+        data = np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0
+    elif sample_width == 4:
+        data = np.frombuffer(raw, dtype=np.int32).astype(np.float32) / 2147483648.0
+    else:
+        raise wave.Error(f"Profondeur PCM non gérée : {sample_width * 8} bits")
+
+    if channels > 1:
+        usable = (data.size // channels) * channels
+        data = data[:usable].reshape(-1, channels).mean(axis=1)
+
+    if sample_rate != 16000 and data.size > 0:
+        target_len = max(1, int(round(data.size * 16000 / sample_rate)))
+        old_idx = np.linspace(0.0, 1.0, num=data.size, endpoint=False)
+        new_idx = np.linspace(0.0, 1.0, num=target_len, endpoint=False)
+        data = np.interp(new_idx, old_idx, data).astype(np.float32)
+
+    return np.ascontiguousarray(data, dtype=np.float32)
+
+
 # ---------- Moteur TTS : Piper (principal) & MMS-TTS (optionnel) ----------
 
 def _pcm_float_to_wav_bytes(samples: Any, sample_rate: int) -> bytes:
@@ -342,12 +375,24 @@ class SpeechService:
 
         tmp_path: Optional[str] = None
         try:
-            with tempfile.NamedTemporaryFile(suffix=ext, delete=False) as tmp:
-                tmp.write(audio_bytes)
-                tmp_path = tmp.name
+            audio_input: Any
+            if ext == ".wav":
+                try:
+                    # Chemin rapide en mémoire : contourne PyAV (évite l'erreur metadata_errors).
+                    audio_input = _decode_wav_to_float32_16k(audio_bytes)
+                except (wave.Error, EOFError, ValueError):
+                    with tempfile.NamedTemporaryFile(suffix=ext, delete=False) as tmp:
+                        tmp.write(audio_bytes)
+                        tmp_path = tmp.name
+                    audio_input = tmp_path
+            else:
+                with tempfile.NamedTemporaryFile(suffix=ext, delete=False) as tmp:
+                    tmp.write(audio_bytes)
+                    tmp_path = tmp.name
+                audio_input = tmp_path
 
             segments, info = model.transcribe(
-                tmp_path,
+                audio_input,
                 language=lang_hint,
                 vad_filter=True,
                 vad_parameters=DEFAULT_VAD_PARAMETERS,
@@ -359,6 +404,11 @@ class SpeechService:
         except SpeechError:
             raise
         except Exception as exc:
+            print(
+                f"speech_service transcribe erreur ({ext}, {len(audio_bytes)}o) : {exc!r}",
+                file=sys.stderr,
+                flush=True,
+            )
             raise InvalidAudioError(f"Échec de lecture/transcription audio : {exc}") from exc
         finally:
             if tmp_path and os.path.exists(tmp_path):
