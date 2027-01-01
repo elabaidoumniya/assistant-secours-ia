@@ -6,7 +6,7 @@ import './App.css'
 import { EmergencyBanner } from './components/EmergencyBanner'
 import { useLanguage } from './i18n/LanguageContext'
 import type { Locale } from './types/emergency'
-import { sendVoice } from './api/voice'
+import { detectUrgenceFromVoice, sendVoice } from './api/voice'
 import { MicButton } from './components/MicButton'
 import { useHandsFree } from './hooks/useHandsFree'
 
@@ -88,6 +88,7 @@ function Assistant({ onHome }: { onHome: () => void }) {
   const { t, locale } = useLanguage()
   const [sending, setSending] = useState(false)
   const [voiceMessage, setVoiceMessage] = useState<'notUnderstood' | 'voiceError' | null>(null)
+  const [detectedInfo, setDetectedInfo] = useState<string | null>(null)
   const turn = useRef(0) // sert à ignorer les réponses vocales en retard
   useEffect(() => () => { turn.current++ }, [])
   const [step, setStep] = useState<StepResponse | null>(null)
@@ -98,7 +99,7 @@ function Assistant({ onHome }: { onHome: () => void }) {
   const [hasError, setHasError] = useState(false)
 
   const replies: Record<Answer, string> = { oui: t.yes, non: t.no, ok: t.done, incertain: t.dontKnow }
-  const voice = useHandsFree(handleAudio, busy || sending || !step || step.step_kind === 'end')
+  const voice = useHandsFree(handleAudio, busy || sending || step?.step_kind === 'end')
 
   async function run(request: () => Promise<StepResponse>, answer?: Answer) {
     if (busy) return
@@ -123,23 +124,39 @@ function Assistant({ onHome }: { onHome: () => void }) {
       setBusy(false)
     }
   }
-  function begin(type: UrgenceType) { setHistory([]); setSummaryOpen(false); run(() => startSession(type)) }
+  function begin(type: UrgenceType) { setDetectedInfo(null); setHistory([]); setSummaryOpen(false); run(() => startSession(type)) }
   function respond(answer: Answer) { if (step) run(() => sendAnswer(step.session_id, answer), answer) }
-  function reset() { setStep(null); setHistory([]); setCount(0); setHasError(false); 
+  function reset() { setStep(null); setHistory([]); setCount(0); setHasError(false); setDetectedInfo(null);
     turn.current++; voice.disable(); setVoiceMessage(null)
   }
   async function handleAudio(audio: Blob) {
-    if (!step || busy) return
+    if (busy) return
     const current = turn.current
     setSending(true)
     setVoiceMessage(null)
+    setDetectedInfo(null)
     try {
+      if (!step) {
+        // Écran de choix : POST /api/voice/intent (Whisper + classifieur d'urgence J3)
+        const result = await detectUrgenceFromVoice(audio, locale)
+        if (current !== turn.current) return
+        if (result.no_speech || !result.transcript || result.intent === 'inconnu') {
+          setVoiceMessage('notUnderstood')
+        } else if (result.intent === 'arret_cardiaque' || result.intent === 'etouffement') {
+          voice.disable()
+          begin(result.intent)
+        } else {
+          setDetectedInfo(`« ${result.transcript} » → ${result.intent}. Protocole guidé indisponible pour ce cas : appelez le 141 ou le 15.`)
+        }
+        return
+      }
       const result = await sendVoice(audio, locale, step.session_id, step.step_kind)
       if (current !== turn.current) return
       const allowed: Answer[] = step.step_kind === 'question' ? ['oui', 'non']
         : step.skippable ? ['ok', 'non'] : ['ok']
       const answer = allowed.find(a => a === result.intent)
-      if (answer && result.confidence >= 0.7) respond(answer)
+      // Seuil 0.5 adapté aux mots courts (« ok », « oui », « non ») strictement filtrés par allowed.
+      if (answer && (result.confidence ?? 0) >= 0.5) respond(answer)
       else setVoiceMessage('notUnderstood')
     } catch {
       if (current === turn.current) setVoiceMessage('voiceError')
@@ -180,6 +197,9 @@ function Assistant({ onHome }: { onHome: () => void }) {
             <div className="picker-top"><span>{t.toStart}</span><span>{t.chooseSituation}</span></div>
             <h2>{t.whatHappens}</h2>
             <p className="picker-copy">{t.pickerCopy}</p>
+            <MicButton active={voice.active} sending={sending} error={voice.error} message={voiceMessage}
+                       onToggle={voice.active ? voice.disable : voice.enable} />
+            {detectedInfo && <p className="notice-box" role="status" dir="auto">{detectedInfo}</p>}
             <button className="scenario-card" disabled={busy} onClick={() => begin('arret_cardiaque')}>
               <span className="scenario-icon scenario-icon--blue"><HeartPulse size={22} /></span>
               <span className="scenario-copy"><strong>{t.urgences.arret_cardiaque.label}</strong><small>{t.urgences.arret_cardiaque.aide}</small></span>

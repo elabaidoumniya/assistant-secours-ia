@@ -44,6 +44,12 @@ DEFAULT_INITIAL_PROMPTS: dict[str, str] = {
     "ar": "طوارئ طبية، إسعافات أولية: نعم، لا، واخا، ما كيتنفسش، فاقد الوعي، كيتخنق، نزيف، حرق.",
 }
 
+# Prompt court dédié aux réponses oui/non/ok (améliore précision et confiance sur 1 mot).
+SHORT_ANSWER_PROMPTS: dict[str, str] = {
+    "fr": "oui, non, ok, d'accord, c'est fait.",
+    "ar": "نعم، لا، واخا، صافي، إيه.",
+}
+
 # Paramètres Silero VAD (activé dans Faster-Whisper via vad_filter=True)
 DEFAULT_VAD_PARAMETERS = {
     "threshold": float(os.getenv("VAD_THRESHOLD", "0.5")),
@@ -324,11 +330,13 @@ class SpeechService:
         filename: Optional[str] = None,
         content_type: Optional[str] = None,
         language: Optional[str] = None,
+        short_answer: bool = False,
     ) -> TranscriptionResult:
         """Transcrit un buffer audio avec Silero VAD activé et suppression immédiate du fichier temporaire."""
         ext = validate_audio_upload(audio_bytes, filename=filename, content_type=content_type)
         lang_hint = self._normalize_lang_hint(language)
-        initial_prompt = DEFAULT_INITIAL_PROMPTS.get(lang_hint or "fr")
+        prompts = SHORT_ANSWER_PROMPTS if short_answer else DEFAULT_INITIAL_PROMPTS
+        initial_prompt = prompts.get(lang_hint or "fr")
 
         model = self._get_whisper()
 

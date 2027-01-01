@@ -323,6 +323,31 @@ def test_api_voice_intent_silence_sans_appel_classifieur(voice_client, monkeypat
     assert body["urgence"] == "inconnu"
 
 
+def test_api_voice_intent_context_reponse_sans_ollama(voice_client, monkeypatch):
+    client, _, fake_whisper = voice_client
+    fake_whisper.segments = [
+        SimpleNamespace(text="ok c'est fait", no_speech_prob=0.02, avg_logprob=-0.1)
+    ]
+
+    def interdit(msg):
+        raise AssertionError("Ollama ne doit pas être appelé quand context=reponse")
+
+    monkeypatch.setattr(intent_classifier, "classify", interdit)
+    rep = client.post(
+        "/api/voice/intent",
+        files={"audio": ("voix.webm", _make_wav_bytes(), "audio/webm")},
+        data={"locale": "fr", "context": "reponse", "session_id": "abc"},
+    )
+    assert rep.status_code == 200
+    body = rep.json()
+    assert body["transcript"] == "ok c'est fait"
+    assert body["text"] == "ok c'est fait"
+    assert body["intent"] == "ok"
+    assert body["urgence"] == "ok"
+    assert body["confidence"] >= 0.7
+    assert body["no_speech"] is False
+
+
 def test_api_voice_intent_erreurs(voice_client):
     client, _, _ = voice_client
     r_empty = client.post("/api/voice/intent", files={"audio": ("vide.wav", b"", "audio/wav")})

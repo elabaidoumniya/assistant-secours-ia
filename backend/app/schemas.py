@@ -86,10 +86,11 @@ class VoiceProcessResponse(BaseModel):
 
 
 class VoiceIntentResponse(BaseModel):
-    """Réponse unique de POST /api/voice/intent : transcription + type d'urgence."""
+    """Réponse unique de POST /api/voice/intent : transcription + type d'urgence ou réponse."""
     text: str
-    intent: str                                     # type d'urgence (contrat partagé)
-    urgence: str                                    # même valeur (compatibilité intent_classifier)
+    transcript: str = ""                            # alias de text pour frontend/src/api/voice.ts
+    intent: str                                     # urgence (mode normal) ou oui/non/ok/incertain (context=reponse)
+    urgence: str                                    # même valeur que intent (compatibilité intent_classifier)
     language: str
     duration: float = 0.0
     confidence: Optional[float] = Field(default=None, ge=0, le=1)

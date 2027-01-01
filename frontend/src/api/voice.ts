@@ -1,7 +1,19 @@
 import type { StepResponse } from './types'
 import type { Locale } from '../types/emergency'
 
-export interface VoiceResult { transcript: string; intent: string; confidence: number }
+export interface VoiceResult { transcript: string; intent: string; confidence: number | null; no_speech?: boolean }
+
+export async function detectUrgenceFromVoice(audio: Blob, locale: Locale): Promise<VoiceResult> {
+  const form = new FormData()
+  form.append('audio', audio, audio.type.includes('mp4') ? 'voix.mp4' : 'voix.webm')
+  form.append('language', locale)
+
+  const res = await fetch('/api/voice/intent', {
+    method: 'POST', body: form, signal: AbortSignal.timeout(25000),
+  })
+  if (!res.ok) throw new Error(`Erreur voix ${res.status}`)
+  return res.json()
+}
 
 export async function sendVoice(
   audio: Blob, locale: Locale, sessionId: string, kind: StepResponse['step_kind'],

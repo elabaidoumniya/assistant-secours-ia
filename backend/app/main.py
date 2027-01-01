@@ -142,16 +142,21 @@ async def voice_process(
 async def voice_intent(
     audio: UploadFile = File(...),
     language: Optional[str] = Form(default=None),
+    locale: Optional[str] = Form(default=None),
+    context: Optional[str] = Form(default=None),
+    session_id: Optional[str] = Form(default=None),  # accepté pour compatibilité frontend
     speech: SpeechService = Depends(get_speech_service),
 ):
-    """Un seul appel : audio -> transcription (Whisper+VAD) -> classification d'urgence (J3)."""
+    """Un seul appel : audio -> Whisper+VAD -> réponse courte (context=reponse) ou urgence (J3)."""
+    lang_hint = language or locale
     audio_bytes = await audio.read(MAX_AUDIO_BYTES + 1)
     try:
         result = speech.transcribe(
             audio_bytes,
             filename=audio.filename,
             content_type=audio.content_type,
-            language=language,
+            language=lang_hint,
+            short_answer=(context == "reponse"),
         )
     except AudioTooLargeError as exc:
         raise HTTPException(status_code=413, detail=str(exc))
@@ -167,6 +172,7 @@ async def voice_intent(
     if result.no_speech:
         return VoiceIntentResponse(
             text="",
+            transcript="",
             intent="inconnu",
             urgence="inconnu",
             language=result.language,
@@ -175,12 +181,28 @@ async def voice_intent(
             no_speech=True,
         )
 
+    # Pendant une consigne active (frontend/src/api/voice.ts envoie context="reponse") :
+    # mapping déterministe oui/non/ok/incertain sans appeler Ollama (rapide et sans risque).
+    if context == "reponse":
+        answer = result.parsed_answer or "incertain"
+        return VoiceIntentResponse(
+            text=result.text,
+            transcript=result.text,
+            intent=answer,
+            urgence=answer,
+            language=result.language,
+            duration=result.duration,
+            confidence=result.confidence,
+            no_speech=False,
+        )
+
     classification = intent_classifier.classify(result.text)
     urgence = classification["urgence"]
     detected_lang = classification["langue"] if urgence != "inconnu" else result.language
 
     return VoiceIntentResponse(
         text=result.text,
+        transcript=result.text,
         intent=urgence,
         urgence=urgence,
         language=detected_lang,
