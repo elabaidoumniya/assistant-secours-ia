@@ -23,6 +23,17 @@ services:
       retries: 5
     environment:
       QDRANT_URL: http://qdrant:6333
+      OLLAMA_URL: http://ollama:11434
+      WHISPER_MODEL: small
+      WHISPER_DEVICE: cpu
+      WHISPER_COMPUTE_TYPE: int8
+      WHISPER_MODEL_DIR: /models/whisper
+      TTS_ENGINE: piper
+      PIPER_MODEL_FR: /models/piper/fr_FR-siwis-medium.onnx
+      PIPER_MODEL_AR: /models/piper/ar_JO-kareem-medium.onnx
+      HF_HUB_OFFLINE: "1"
+    volumes:
+      - ./models:/models:ro
     depends_on: [qdrant]
     restart: unless-stopped
     

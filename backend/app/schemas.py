@@ -69,3 +69,35 @@ class StepResponse(BaseModel):
     outcome: Optional[str] = None
     gps_data: Optional[GPSData] = None
     paramedic_report: Optional[ParamedicReport] = None
+
+
+# ---------- Pipeline vocal (J4) ----------
+
+class VoiceProcessResponse(BaseModel):
+    """Résultat de la transcription vocale (Faster-Whisper + Silero VAD)."""
+    text: str
+    language: str
+    duration: float = 0.0
+    confidence: Optional[float] = Field(default=None, ge=0, le=1)
+    no_speech: bool = False
+    parsed_answer: Optional[Answer] = None
+    intent: Optional[str] = None
+    step: Optional[StepResponse] = None
+
+
+class VoiceIntentResponse(BaseModel):
+    """Réponse unique de POST /api/voice/intent : transcription + type d'urgence."""
+    text: str
+    intent: str                                     # type d'urgence (contrat partagé)
+    urgence: str                                    # même valeur (compatibilité intent_classifier)
+    language: str
+    duration: float = 0.0
+    confidence: Optional[float] = Field(default=None, ge=0, le=1)
+    no_speech: bool = False
+
+
+class TTSRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    text: str = Field(min_length=1, max_length=1000)
+    language: Literal["fr", "ar", "darija"] = "fr"
