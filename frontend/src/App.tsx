@@ -6,7 +6,7 @@ import './App.css'
 import { EmergencyBanner } from './components/EmergencyBanner'
 import { useLanguage } from './i18n/LanguageContext'
 import type { Locale } from './types/emergency'
-import { detectUrgenceFromVoice, sendVoice } from './api/voice'
+import { detectUrgenceFromVoice, sendVoice, speakText } from './api/voice'
 import { MicButton } from './components/MicButton'
 import { useHandsFree } from './hooks/useHandsFree'
 
@@ -89,6 +89,11 @@ function Assistant({ onHome }: { onHome: () => void }) {
   const [sending, setSending] = useState(false)
   const [voiceMessage, setVoiceMessage] = useState<'notUnderstood' | 'voiceError' | null>(null)
   const [detectedInfo, setDetectedInfo] = useState<string | null>(null)
+  const [speaking, setSpeaking] = useState(false)
+  const [autoSpeak, setAutoSpeak] = useState(true)
+  const ttsAudio = useRef<HTMLAudioElement | null>(null)
+  const ttsUrl = useRef<string | null>(null)
+  const ttsAbort = useRef<AbortController | null>(null)
   const turn = useRef(0) // sert à ignorer les réponses vocales en retard
   useEffect(() => () => { turn.current++ }, [])
   const [step, setStep] = useState<StepResponse | null>(null)
@@ -99,7 +104,53 @@ function Assistant({ onHome }: { onHome: () => void }) {
   const [hasError, setHasError] = useState(false)
 
   const replies: Record<Answer, string> = { oui: t.yes, non: t.no, ok: t.done, incertain: t.dontKnow }
-  const voice = useHandsFree(handleAudio, busy || sending || step?.step_kind === 'end')
+  // Pause le micro pendant que Piper parle pour éviter que l'assistant ne s'écoute lui-même.
+  const voice = useHandsFree(handleAudio, busy || sending || speaking || step?.step_kind === 'end')
+
+  function stopSpeaking() {
+    ttsAbort.current?.abort()
+    ttsAbort.current = null
+    if (ttsAudio.current) {
+      ttsAudio.current.pause()
+      ttsAudio.current = null
+    }
+    if (ttsUrl.current) {
+      URL.revokeObjectURL(ttsUrl.current)
+      ttsUrl.current = null
+    }
+    setSpeaking(false)
+  }
+
+  async function playConsigne(text: string) {
+    stopSpeaking()
+    const controller = new AbortController()
+    ttsAbort.current = controller
+    try {
+      const blob = await speakText(text, locale, controller.signal)
+      if (controller.signal.aborted) return
+      const url = URL.createObjectURL(blob)
+      const audio = new Audio(url)
+      ttsUrl.current = url
+      ttsAudio.current = audio
+      audio.onended = () => stopSpeaking()
+      audio.onerror = () => stopSpeaking()
+      setSpeaking(true)
+      await audio.play()
+    } catch {
+      // Dégradation silencieuse si TTS indisponible (503) ou lecture auto bloquée : la consigne reste lisible.
+      if (!controller.signal.aborted) stopSpeaking()
+    }
+  }
+
+  useEffect(() => {
+    if (!step?.step_text || !autoSpeak) {
+      stopSpeaking()
+      return
+    }
+    void playConsigne(step.step_text)
+    return () => stopSpeaking()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step?.step_text, autoSpeak])
 
   async function run(request: () => Promise<StepResponse>, answer?: Answer) {
     if (busy) return
@@ -126,7 +177,7 @@ function Assistant({ onHome }: { onHome: () => void }) {
   }
   function begin(type: UrgenceType) { setDetectedInfo(null); setHistory([]); setSummaryOpen(false); run(() => startSession(type)) }
   function respond(answer: Answer) { if (step) run(() => sendAnswer(step.session_id, answer), answer) }
-  function reset() { setStep(null); setHistory([]); setCount(0); setHasError(false); setDetectedInfo(null);
+  function reset() { stopSpeaking(); setStep(null); setHistory([]); setCount(0); setHasError(false); setDetectedInfo(null);
     turn.current++; voice.disable(); setVoiceMessage(null)
   }
   async function handleAudio(audio: Blob) {
@@ -234,6 +285,23 @@ function Assistant({ onHome }: { onHome: () => void }) {
                 <div className={`chat-bubble chat-bubble--current chat-bubble--${step.status}`}>
                   <span className="bubble-label">{step.step_kind === 'action' ? t.doNow : step.step_kind === 'end' ? t.youActed : t.question}</span>
                   <p dir="auto">{step.step_text}</p>
+                  <div className="tts-controls" style={{ display: 'flex', gap: '0.5rem', marginTop: '0.75rem', flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      className="button-secondary"
+                      onClick={() => (speaking ? stopSpeaking() : void playConsigne(step.step_text))}
+                    >
+                      {speaking ? t.ttsStop : t.ttsPlay}
+                    </button>
+                    <button
+                      type="button"
+                      className="unsure-button"
+                      aria-pressed={autoSpeak}
+                      onClick={() => setAutoSpeak(prev => !prev)}
+                    >
+                      {autoSpeak ? t.ttsAutoOn : t.ttsAutoOff}
+                    </button>
+                  </div>
                   {step.status === 'escalade' && (
                     <div className="escalation-links">
                       <a href="tel:141"><Phone size={17} />{t.call141}</a>

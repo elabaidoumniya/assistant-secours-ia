@@ -17,6 +17,10 @@ const fr = {
   micSending: "Analyse en cours…",
   notUnderstood: "Je n'ai pas compris. Répétez ou utilisez les boutons.",
   voiceError: "La voix ne fonctionne pas. Utilisez les boutons.",
+  ttsPlay: "🔊 Écouter la consigne",
+  ttsStop: "⏹ Arrêter la lecture",
+  ttsAutoOn: "Lecture auto : ON",
+  ttsAutoOff: "Lecture auto : OFF",
 
   choiceLabel: "Choix de l'urgence",
   whatHappens: "Que se passe-t-il ?",
@@ -84,6 +88,10 @@ const ar: typeof fr = {
   micSending: "جارٍ التحليل…",
   notUnderstood: "لم أفهم. أعد أو استعمل الأزرار.",
   voiceError: "الصوت لا يعمل. استعمل الأزرار.",
+  ttsPlay: "🔊 الاستماع إلى التعليمة",
+  ttsStop: "⏹ إيقاف القراءة",
+  ttsAutoOn: "قراءة تلقائية: مفعّلة",
+  ttsAutoOff: "قراءة تلقائية: متوقفة",
 
   choiceLabel: "اختيار الحالة الطارئة",
   whatHappens: "ماذا يحدث؟",
@@ -151,6 +159,10 @@ const darija: typeof fr = {
   micSending: "تسنى شوية…",
   notUnderstood: "ما فهمتش. عاود ولا ستعمل البوطونات.",
   voiceError: "الصوت ما خدامش. ستعمل البوطونات.",
+  ttsPlay: "🔊 سمع الخطوة",
+  ttsStop: "⏹ حبس القراية",
+  ttsAutoOn: "قراية أوتوماتيك: شاعلة",
+  ttsAutoOff: "قراية أوتوماتيك: طافية",
 
   choiceLabel: "ختار الحالة المستعجلة",
   whatHappens: "أشنو واقع؟",

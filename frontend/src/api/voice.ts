@@ -15,6 +15,19 @@ export async function detectUrgenceFromVoice(audio: Blob, locale: Locale): Promi
   return res.json()
 }
 
+export async function speakText(text: string, locale: Locale, signal?: AbortSignal): Promise<Blob> {
+  const timeout = AbortSignal.timeout(15000)
+  const combined = signal ? AbortSignal.any([signal, timeout]) : timeout
+  const res = await fetch('/api/voice/tts', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text, language: locale }),
+    signal: combined,
+  })
+  if (!res.ok) throw new Error(`Erreur TTS ${res.status}`)
+  return res.blob()
+}
+
 export async function sendVoice(
   audio: Blob, locale: Locale, sessionId: string, kind: StepResponse['step_kind'],
 ): Promise<VoiceResult> {
