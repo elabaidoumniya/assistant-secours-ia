@@ -127,7 +127,9 @@ function Assistant({ onHome }: { onHome: () => void }) {
     const controller = new AbortController()
     ttsAbort.current = controller
     try {
-      const blob = await speakText(text, locale, controller.signal)
+      // Choisit la voix selon la langue réelle du texte (les protocoles actuels sont en français).
+      const ttsLocale: Locale = /[\u0600-\u06FF]/.test(text) ? locale : 'fr'
+      const blob = await speakText(text, ttsLocale, controller.signal)
       if (controller.signal.aborted) return
       const url = URL.createObjectURL(blob)
       const audio = new Audio(url)
@@ -176,7 +178,7 @@ function Assistant({ onHome }: { onHome: () => void }) {
       setBusy(false)
     }
   }
-  function begin(type: UrgenceType) { setDetectedInfo(null); setHistory([]); setSummaryOpen(false); run(() => startSession(type)) }
+  function begin(type: UrgenceType) { setDetectedInfo(null); setHistory([]); setSummaryOpen(false); run(() => startSession(type, locale)) }
   function respond(answer: Answer) { if (step) run(() => sendAnswer(step.session_id, answer), answer) }
   function reset() { stopSpeaking(); setStep(null); setHistory([]); setCount(0); setHasError(false); setDetectedInfo(null);
     turn.current++; voice.disable(); setVoiceMessage(null)

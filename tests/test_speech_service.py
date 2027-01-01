@@ -191,6 +191,28 @@ def test_tts_piper_v13_et_v12():
     assert wav12[:4] == b"RIFF"
 
 
+def test_tts_choisit_la_voix_selon_le_texte():
+    class TaggedVoice:
+        def __init__(self, rate):
+            self.rate = rate
+
+        def synthesize_wav(self, text, wf):
+            wf.setnchannels(1)
+            wf.setsampwidth(2)
+            wf.setframerate(self.rate)
+            wf.writeframes(b"\x00\x00" * 100)
+
+    def wav_rate(data):
+        with wave.open(io.BytesIO(data), "rb") as wf:
+            return wf.getframerate()
+
+    service = ss.SpeechService(piper_voices={"fr": TaggedVoice(16000), "ar": TaggedVoice(22050)})
+    # Texte français demandé en darija -> lit avec la voix française (16000 Hz)
+    assert wav_rate(service.synthesize("Appelez le 141 dès maintenant.", language="darija")) == 16000
+    # Texte arabe demandé en français -> lit avec la voix arabe (22050 Hz)
+    assert wav_rate(service.synthesize("تحقق من سلامة المكان", language="fr")) == 22050
+
+
 def test_tts_indisponible_sans_modele(tmp_path):
     service = ss.SpeechService(
         tts_engine="piper",

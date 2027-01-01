@@ -27,6 +27,7 @@ class SessionStartRequest(BaseModel):
 
     urgence_type: UrgenceType = "arret_cardiaque"
     age_group: Literal["adulte"] = "adulte"
+    locale: Literal["fr", "ar", "darija"] = "fr"
     gps_data: Optional[GPSData] = None      # absent si le GPS est refusé
 
 

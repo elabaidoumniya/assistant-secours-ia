@@ -503,12 +503,29 @@ class SpeechService:
             sample_rate = int(getattr(model.config, "sampling_rate", 16000))
             return _pcm_float_to_wav_bytes(waveform[0].cpu().numpy(), sample_rate)
 
+    @staticmethod
+    def _detect_tts_language(text: str, requested: str) -> Literal["fr", "ar"]:
+        """Choisit la voix Piper adaptée à l'écriture réelle du texte.
+
+        Évite qu'une consigne en français (quand l'interface est en arabe/darija)
+        soit lue par la voix arabe, et inversement.
+        """
+        has_arabic = bool(re.search(r"[\u0600-\u06FF]", text))
+        has_latin = bool(re.search(r"[A-Za-zÀ-ÖØ-öø-ÿ]", text))
+        if has_arabic and not has_latin:
+            return "ar"
+        if has_latin and not has_arabic:
+            return "fr"
+        if requested in {"ar", "darija"} and has_arabic:
+            return "ar"
+        return "fr"
+
     def synthesize(self, text: str, language: Literal["fr", "ar"] = "fr") -> bytes:
         """Synthétise une consigne déterministe en WAV local (Piper par défaut, ou MMS-TTS)."""
         cleaned = (text or "").strip()
         if not cleaned:
             raise InvalidAudioError("Le texte à lire est vide.")
-        lang = "ar" if language in {"ar", "darija"} else "fr"
+        lang = self._detect_tts_language(cleaned, language)
 
         if self.tts_engine == "mms":
             return self._synthesize_mms(cleaned, lang)
